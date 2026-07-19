@@ -406,3 +406,22 @@ CI (`.github/workflows/deploy.yml`) roda `build:tokens` em cada push pra main e 
 - **Codex / Cursor / Aider / outros**: este arquivo (`AGENTS.md`) é completo. Se uma ferramenta precisar de configuração própria, ela deve apontar para este arquivo e manter apenas detalhes operacionais específicos.
 
 Configurações locais de agente (`.claude/settings.local.json`, `.gemini/settings.json`, `.codex/config.toml`, equivalentes) não são fonte de verdade do projeto e não devem carregar regras arquiteturais que outras IAs deixariam de ver.
+
+---
+
+## Cursor Cloud specific instructions
+
+Este repo é um design system em **CSS puro**: não há backend nem build de app. O "produto" é o site de documentação estático (`index.html` + `docs/*.html`) que consome o CSS gerado dos tokens. O update script já roda `npm install` e `npm run build:tokens` no boot, então o CSS gerado em `css/tokens/generated/*.css` já está presente ao iniciar uma sessão.
+
+Comandos padrão (fonte: `package.json` scripts, README, `CONTRIBUTING.md`):
+
+- Lint/verificação de tokens: `npm run verify:tokens` (0 erros/0 warnings esperado).
+- Testes: `npm test` (integridade de tokens, refs CSS, geradores, accordion docs, a11y). Rodar antes de commit; sem código de app, esta suíte é o gate principal.
+- Servir o site (dev): `python3 -m http.server 8000` na raiz do repo, então abrir `http://localhost:8000/` ou `http://localhost:8000/docs/<componente>.html`. Não há hot-reload; é servidor estático — reservir/refresh após editar.
+
+Caveats não óbvios:
+
+- `npm test` e `npm run test:a11y`/`test:visual` dependem do **Playwright Chromium**. Ele já vem instalado no snapshot; se um teste reclamar de browser ausente, rode `npx playwright install --with-deps chromium`. (Não colocar isso no update script — é pesado e não idempotente-friendly ali.)
+- `verify:tokens` emite um `SecurityWarning: FIGMA_FILE_KEY não definido` e reporta `JSON ↔ Figma: SKIP` porque `.figma-snapshot.json` é gitignored e ausente no ambiente. Isso é **esperado** — não é erro e não bloqueia. Sync Figma↔JSON requer `FIGMA_PAT`/`FIGMA_FILE_KEY` (secrets) e um snapshot gerado via MCP; não é necessário para lint/test/servir o site.
+- Rodar `verify:tokens` regenera `docs/api/tokens-sync.json` como efeito colateral — reverter se não for parte da mudança.
+- Não editar `css/tokens/generated/*.css` à mão; são derivados de `npm run build:tokens` (ver seção 1).
